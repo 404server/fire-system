@@ -1,3 +1,5 @@
 package kz.hw1.dto;
 
-public record CreateCallRequest(String address, String callerPhone, String description) {}
+import jakarta.validation.constraints.NotBlank;
+
+public record CreateCallRequest(@NotBlank String address, String callerPhone, String description) {}

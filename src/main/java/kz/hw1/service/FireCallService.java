@@ -5,6 +5,7 @@ import kz.hw1.dto.CreateCallRequest;
 import kz.hw1.dto.UpdateCallRequest;
 import kz.hw1.entity.CallStatus;
 import kz.hw1.entity.FireCall;
+import kz.hw1.repository.BrigadeRepository;
 import kz.hw1.repository.FireCallRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -17,10 +18,11 @@ import org.springframework.web.server.ResponseStatusException;
 public class FireCallService {
 
   private final FireCallRepository repository;
+  private final BrigadeRepository brigades;
 
   public FireCall create(CreateCallRequest request) {
     var call = new FireCall();
-    call.setAddress(require(request.address(), "address"));
+    call.setAddress(request.address());
     call.setCallerPhone(request.callerPhone());
     call.setDescription(request.description());
     return repository.save(call);
@@ -37,23 +39,18 @@ public class FireCallService {
 
   public FireCall update(long id, UpdateCallRequest request) {
     var call = get(id);
-    call.setAddress(require(request.address(), "address"));
+    call.setAddress(request.address());
     call.setCallerPhone(request.callerPhone());
     call.setDescription(request.description());
     call.setStatus(request.status() == null ? call.getStatus() : request.status());
-    call.setBrigade(request.brigade());
+    call.setBrigade(request.brigadeId() == null ? null : brigades.findById(request.brigadeId())
+        .orElseThrow(() -> new ResponseStatusException(
+            HttpStatus.NOT_FOUND, "brigade " + request.brigadeId() + " not found")));
     return repository.save(call);
   }
 
   public void delete(long id) {
     repository.delete(get(id));
-  }
-
-  private static String require(String value, String field) {
-    if (value == null || value.isBlank()) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " is required");
-    }
-    return value;
   }
 
 }

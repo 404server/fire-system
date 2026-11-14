@@ -1,5 +1,6 @@
 package kz.hw1.controller;
 
+import jakarta.validation.Valid;
 import java.util.List;
 import kz.hw1.dto.CreateCallRequest;
 import kz.hw1.dto.UpdateCallRequest;
@@ -28,7 +29,7 @@ public class FireCallController {
 
   @PostMapping
   @ResponseStatus(HttpStatus.CREATED)
-  public FireCall create(@RequestBody CreateCallRequest request) {
+  public FireCall create(@Valid @RequestBody CreateCallRequest request) {
     return service.create(request);
   }
 
@@ -43,7 +44,7 @@ public class FireCallController {
   }
 
   @PutMapping("/{id}")
-  public FireCall update(@PathVariable long id, @RequestBody UpdateCallRequest request) {
+  public FireCall update(@PathVariable long id, @Valid @RequestBody UpdateCallRequest request) {
     return service.update(id, request);
   }
 

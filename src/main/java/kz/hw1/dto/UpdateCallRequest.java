@@ -1,6 +1,7 @@
 package kz.hw1.dto;
 
+import jakarta.validation.constraints.NotBlank;
 import kz.hw1.entity.CallStatus;
 
 public record UpdateCallRequest(
-    String address, String callerPhone, String description, CallStatus status, String brigade) {}
+    @NotBlank String address, String callerPhone, String description, CallStatus status, Long brigadeId) {}

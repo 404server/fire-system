@@ -6,6 +6,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.ManyToOne;
 import java.time.Instant;
 import lombok.Getter;
 import lombok.Setter;
@@ -28,7 +29,8 @@ public class FireCall {
   @Enumerated(EnumType.STRING)
   private CallStatus status = CallStatus.NEW;
 
-  private String brigade;
+  @ManyToOne
+  private Brigade brigade;
 
   private Instant createdAt = Instant.now();
 
