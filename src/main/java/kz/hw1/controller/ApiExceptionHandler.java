@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -28,7 +29,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(DataIntegrityViolationException.class)
   ProblemDetail conflict() {
-    return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "resource is referenced by other records");
+    return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+        "conflicts with existing data: duplicate value or record is referenced by others");
+  }
+
+  @ExceptionHandler(AccessDeniedException.class)
+  ProblemDetail forbidden() {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "not enough privileges");
   }
 
 }

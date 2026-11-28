@@ -1,8 +1,18 @@
 {
   "info": {
     "name": "Fire Dispatch API",
-    "description": "Служба приёма вызовов пожарной охраны (Spring Boot + PostgreSQL). Запускать по порядку сверху вниз — id сохраняются в переменные коллекции.",
+    "description": "Fire dispatch service: Spring Boot + Spring Security (JWT) + PostgreSQL.\nRun top to bottom (or Run collection). Auth/Login as admin stores {{token}}, which the collection sends as Bearer by default. Public GETs use No Auth on purpose to show they are open.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
   },
   "variable": [
     {
@@ -10,7 +20,27 @@
       "value": "http://localhost:8080"
     },
     {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "dispatcherToken",
+      "value": ""
+    },
+    {
+      "key": "userToken",
+      "value": ""
+    },
+    {
+      "key": "username",
+      "value": ""
+    },
+    {
       "key": "stationId",
+      "value": "1"
+    },
+    {
+      "key": "truckId",
       "value": "1"
     },
     {
@@ -23,6 +53,322 @@
     }
   ],
   "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Signup (new DISPATCHER)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('userToken', pm.response.json().token);",
+                  "pm.collectionVariables.set('username', JSON.parse(pm.request.body.raw).username);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"user{{$timestamp}}\",\n  \"password\": \"secret123\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Login as admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"password\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Login as dispatcher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('dispatcherToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"dispatcher\",\n  \"password\": \"password\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile (signed-up user)",
+      "item": [
+        {
+          "name": "Get current user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('role', () => pm.expect(pm.response.json().role).to.eql('DISPATCHER'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update username",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('userToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}_renamed\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Change password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me/password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me",
+                "password"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"secret123\",\n  \"newPassword\": \"secret456\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login with new username and password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}_renamed\",\n  \"password\": \"secret456\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
     {
       "name": "Stations",
       "item": [
@@ -60,12 +406,12 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"ПЧ-4\",\n  \"address\": \"Толе би 100\"\n}"
+              "raw": "{\n  \"name\": \"ПЧ-11\",\n  \"address\": \"ул. Новая 1\"\n}"
             }
           }
         },
         {
-          "name": "List stations",
+          "name": "List stations (public)",
           "event": [
             {
               "listen": "test",
@@ -89,11 +435,14 @@
                 "api",
                 "stations"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
         {
-          "name": "Get station",
+          "name": "Get station (public)",
           "event": [
             {
               "listen": "test",
@@ -118,6 +467,9 @@
                 "stations",
                 "{{stationId}}"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -155,7 +507,184 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"ПЧ-4\",\n  \"address\": \"Толе би 101\"\n}"
+              "raw": "{\n  \"name\": \"ПЧ-11\",\n  \"address\": \"ул. Новая 2\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Brigades of station (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/stations/1/brigades",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stations",
+                "1",
+                "brigades"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trucks",
+      "item": [
+        {
+          "name": "Create truck",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('truckId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/trucks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trucks"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plateNumber\": \"{{$timestamp}} ZZ 02\",\n  \"model\": \"АЦ-40 КамАЗ-43253\",\n  \"waterCapacity\": 4000\n}"
+            }
+          }
+        },
+        {
+          "name": "List trucks (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trucks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trucks"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Get truck (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trucks/{{truckId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trucks",
+                "{{truckId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Update truck",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/trucks/{{truckId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trucks",
+                "{{truckId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"plateNumber\": \"{{$timestamp}} ZZ 02\",\n  \"model\": \"АЦ-40 КамАЗ-43253\",\n  \"waterCapacity\": 5000\n}"
             }
           }
         }
@@ -165,7 +694,7 @@
       "name": "Brigades",
       "item": [
         {
-          "name": "Create brigade in station",
+          "name": "Create brigade in station (one-to-one truck)",
           "event": [
             {
               "listen": "test",
@@ -200,12 +729,12 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Расчёт 2\",\n  \"crewSize\": 5\n}"
+              "raw": "{\n  \"name\": \"Расчёт 1\",\n  \"crewSize\": 5,\n  \"truckId\": \"{{truckId}}\"\n}"
             }
           }
         },
         {
-          "name": "List brigades of station",
+          "name": "List brigades (public)",
           "event": [
             {
               "listen": "test",
@@ -221,21 +750,22 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/stations/{{stationId}}/brigades",
+              "raw": "{{baseUrl}}/api/brigades",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "stations",
-                "{{stationId}}",
                 "brigades"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
         {
-          "name": "Get brigade",
+          "name": "Get brigade (public)",
           "event": [
             {
               "listen": "test",
@@ -260,6 +790,9 @@
                 "brigades",
                 "{{brigadeId}}"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
@@ -297,7 +830,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Расчёт 2\",\n  \"crewSize\": 6\n}"
+              "raw": "{\n  \"name\": \"Расчёт 1\",\n  \"crewSize\": 6,\n  \"truckId\": \"{{truckId}}\"\n}"
             }
           }
         }
@@ -307,7 +840,7 @@
       "name": "Calls",
       "item": [
         {
-          "name": "Create call (принять вызов)",
+          "name": "Create call",
           "event": [
             {
               "listen": "test",
@@ -340,7 +873,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"address\": \"Abay 10, кв. 25\",\n  \"callerPhone\": \"+7 777 123 45 67\",\n  \"description\": \"Горит проводка на кухне, сильный дым\"\n}"
+              "raw": "{\n  \"address\": \"ул. Абая 10, кв. 25\",\n  \"callerPhone\": \"+7 777 123 45 67\",\n  \"description\": \"Горит проводка\"\n}"
             }
           }
         },
@@ -368,40 +901,6 @@
               "path": [
                 "api",
                 "calls"
-              ]
-            }
-          }
-        },
-        {
-          "name": "List calls by status",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/calls?status=NEW",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "calls"
-              ],
-              "query": [
-                {
-                  "key": "status",
-                  "value": "NEW"
-                }
               ]
             }
           }
@@ -436,14 +935,15 @@
           }
         },
         {
-          "name": "Update call (выслать бригаду)",
+          "name": "Update call: assign brigades (many-to-many)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('200', () => pm.response.to.have.status(200));"
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('2 brigades', () => pm.expect(pm.response.json().brigades).to.have.length(2));"
                 ]
               }
             }
@@ -469,12 +969,50 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"address\": \"Abay 10, кв. 25\",\n  \"callerPhone\": \"+7 777 123 45 67\",\n  \"description\": \"Горит проводка на кухне, сильный дым\",\n  \"status\": \"DISPATCHED\",\n  \"brigadeId\": {{brigadeId}}\n}"
+              "raw": "{\n  \"address\": \"ул. Абая 10, кв. 25\",\n  \"callerPhone\": \"+7 777 123 45 67\",\n  \"description\": \"Горит проводка\",\n  \"brigadeIds\": [\n    \"{{brigadeId}}\",\n    1\n  ]\n}"
             }
           }
         },
         {
-          "name": "List calls of brigade",
+          "name": "Patch call status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/calls/{{callId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "calls",
+                "{{callId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ON_SCENE\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Calls of brigade",
           "event": [
             {
               "listen": "test",
@@ -509,7 +1047,205 @@
       "name": "Errors",
       "item": [
         {
-          "name": "400 — call without address",
+          "name": "401 - calls without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/calls",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "calls"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "401 - create station without token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/stations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"x\",\n  \"address\": \"y\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "401 - wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"wrong-password\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "403 - dispatcher deletes call (no CALL_DELETE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/calls/{{callId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "calls",
+                "{{callId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dispatcherToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "403 - dispatcher creates station (no STATION_WRITE)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/stations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"x\",\n  \"address\": \"y\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{dispatcherToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 - invalid call",
           "event": [
             {
               "listen": "test",
@@ -541,12 +1277,12 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"description\": \"без адреса\"\n}"
+              "raw": "{\n  \"address\": \"\"\n}"
             }
           }
         },
         {
-          "name": "400 — brigade with crewSize 0",
+          "name": "400 - signup short password",
           "event": [
             {
               "listen": "test",
@@ -567,25 +1303,27 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/stations/{{stationId}}/brigades",
+              "raw": "{{baseUrl}}/api/auth/signup",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "stations",
-                "{{stationId}}",
-                "brigades"
+                "auth",
+                "signup"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Расчёт 3\",\n  \"crewSize\": 0\n}"
+              "raw": "{\n  \"username\": \"ab\",\n  \"password\": \"1\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         },
         {
-          "name": "404 — unknown call",
+          "name": "404 - unknown station",
           "event": [
             {
               "listen": "test",
@@ -601,20 +1339,102 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/calls/999999",
+              "raw": "{{baseUrl}}/api/stations/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stations",
+                "999999"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "404 - unknown brigade in call",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/calls/{{callId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
                 "calls",
-                "999999"
+                "{{callId}}"
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"address\": \"x\",\n  \"brigadeIds\": [\n    999999\n  ]\n}"
             }
           }
         },
         {
-          "name": "409 — delete station that has brigades",
+          "name": "409 - username taken",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "signup"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"password\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "409 - delete truck used by brigade",
           "event": [
             {
               "listen": "test",
@@ -630,14 +1450,43 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/stations/{{stationId}}",
+              "raw": "{{baseUrl}}/api/trucks/{{truckId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "stations",
-                "{{stationId}}"
+                "trucks",
+                "{{truckId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "409 - delete brigade with calls",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/brigades/{{brigadeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "brigades",
+                "{{brigadeId}}"
               ]
             }
           }
@@ -645,7 +1494,7 @@
       ]
     },
     {
-      "name": "Cleanup (delete)",
+      "name": "Cleanup (admin)",
       "item": [
         {
           "name": "Delete call",
@@ -701,6 +1550,35 @@
                 "api",
                 "brigades",
                 "{{brigadeId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete truck",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/trucks/{{truckId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "trucks",
+                "{{truckId}}"
               ]
             }
           }

@@ -1,8 +1,11 @@
 package kz.hw1.service;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import kz.hw1.dto.CreateCallRequest;
 import kz.hw1.dto.UpdateCallRequest;
+import kz.hw1.entity.Brigade;
 import kz.hw1.entity.CallStatus;
 import kz.hw1.entity.FireCall;
 import kz.hw1.repository.BrigadeRepository;
@@ -43,14 +46,28 @@ public class FireCallService {
     call.setCallerPhone(request.callerPhone());
     call.setDescription(request.description());
     call.setStatus(request.status() == null ? call.getStatus() : request.status());
-    call.setBrigade(request.brigadeId() == null ? null : brigades.findById(request.brigadeId())
-        .orElseThrow(() -> new ResponseStatusException(
-            HttpStatus.NOT_FOUND, "brigade " + request.brigadeId() + " not found")));
+    call.setBrigades(findBrigades(request.brigadeIds() == null ? Set.of() : request.brigadeIds()));
+    return repository.save(call);
+  }
+
+  public FireCall updateStatus(long id, CallStatus status) {
+    var call = get(id);
+    call.setStatus(status);
     return repository.save(call);
   }
 
   public void delete(long id) {
     repository.delete(get(id));
+  }
+
+  private Set<Brigade> findBrigades(Set<Long> ids) {
+    var found = brigades.findAllById(ids);
+    var missing = new HashSet<>(ids);
+    found.forEach(b -> missing.remove(b.getId()));
+    if (!missing.isEmpty()) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "brigades " + missing + " not found");
+    }
+    return new HashSet<>(found);
   }
 
 }

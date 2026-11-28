@@ -9,6 +9,6 @@ public interface FireCallRepository extends JpaRepository<FireCall, Long> {
 
   List<FireCall> findByStatusOrderById(CallStatus status);
 
-  List<FireCall> findByBrigadeIdOrderById(long brigadeId);
+  List<FireCall> findByBrigadesIdOrderById(long brigadeId);
 
 }
